@@ -7,13 +7,16 @@ public class TrafficLight : MonoBehaviour
     public float yellowTime = 3f;
     public float timeOffset = 0f;
 
+    public int SecondsRemaining { get; private set; }
     public bool CanGo { get; private set; }
     private int previousState = -1;
 
     private Renderer red, yellow, green;
+    private TextMesh countdown;
 
     void Start()
     {
+        redTime = 15f; greenTime = 12f; yellowTime = 3f;
         CreatePart("Pole",
             new Vector3(0, 1.5f, 0),
             new Vector3(0.12f, 1.5f, 0.12f),
@@ -38,6 +41,14 @@ public class TrafficLight : MonoBehaviour
             new Vector3(0, 2.85f, 0.23f),
             Vector3.one * 0.32f,
             Color.green, PrimitiveType.Sphere);
+        var label = new GameObject("Countdown");
+        label.transform.SetParent(transform, false);
+        label.transform.localPosition = new Vector3(0, 4.25f, 0.25f);
+        label.transform.localRotation = Quaternion.Euler(0, 180, 0);
+        countdown = label.AddComponent<TextMesh>();
+        countdown.anchor = TextAnchor.MiddleCenter;
+        countdown.fontSize = 48; countdown.characterSize = 0.055f;
+        Update();
     }
 
     Renderer CreatePart(string partName,
@@ -55,8 +66,9 @@ public class TrafficLight : MonoBehaviour
 
         Renderer r = obj.GetComponent<Renderer>();
 
-        Material mat = new Material(
-            Shader.Find("Universal Render Pipeline/Lit"));
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (!shader) shader = Shader.Find("Standard");
+        Material mat = new Material(shader);
 
         mat.color = color;
         mat.EnableKeyword("_EMISSION");
@@ -72,7 +84,7 @@ public class TrafficLight : MonoBehaviour
             active ? color : color * 0.12f;
 
         lamp.material.SetColor("_EmissionColor",
-            active ? color * 3f : Color.black);
+            active ? color * 1.5f : Color.black);
     }
 
     void Update()
@@ -93,6 +105,8 @@ public class TrafficLight : MonoBehaviour
 
         int state = isRed ? 0 : isGreen ? 1 : 2;
         CanGo = isGreen;
+        SecondsRemaining = Mathf.CeilToInt((isRed ? redTime : isGreen ? redTime + greenTime : cycle) - t);
+        if (countdown) { countdown.text = SecondsRemaining.ToString("00"); countdown.color = isRed ? Color.red : isGreen ? Color.green : Color.yellow; }
         if (state == previousState) return;
         previousState = state;
         SetLamp(red, Color.red, isRed);
